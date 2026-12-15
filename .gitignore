@@ -1,0 +1,21 @@
+# Buildozer и Android-сборка
+.buildozer/
+.buildozer_venv/
+bin/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Виртуальные окружения
+.venv/
+venv/
+env/
+
+# Временные файлы
+*.log
+.DS_Store
+
+# Пользовательские данные дневника
+data/*.json
