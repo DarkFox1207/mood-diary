@@ -26,6 +26,7 @@ class AndroidReminderService:
     def __init__(self, storage) -> None:
         self.storage = storage
         self.is_running = False
+        self.exact_settings_requested = False
 
     def start(self) -> None:
         """Запускает синхронизацию Android-напоминаний."""
@@ -54,7 +55,7 @@ class AndroidReminderService:
         self.is_running = False
 
     def update_settings(self) -> None:
-        """Передаёт настройки и наличие сегодняшней записи в Java."""
+        """Обновляет настройки и проверяет разрешения Android."""
 
         settings = self.storage.get_settings()
 
@@ -69,3 +70,16 @@ class AndroidReminderService:
             settings["reminder_time"],
             today_entry is not None,
         )
+
+        if not settings["reminder_enabled"]:
+            self.exact_settings_requested = False
+            return
+
+        if not ReminderScheduler.canScheduleExact(activity):
+            if not self.exact_settings_requested:
+                self.exact_settings_requested = True
+                ReminderScheduler.openExactAlarmSettings(activity)
+
+            return
+
+        self.exact_settings_requested = False

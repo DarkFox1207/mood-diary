@@ -80,6 +80,21 @@ class MoodDiaryApp(App):
 
         return self.screen_manager
 
+    def on_resume(self):
+        """Обновляет Android-напоминания после возвращения в приложение."""
+
+        if platform == "android":
+            reminder_service = getattr(
+                self,
+                "reminder_service",
+                None,
+            )
+
+            if reminder_service is not None:
+                reminder_service.update_settings()
+
+        return True
+
     def on_stop(self):
         """Останавливает фоновые задачи перед закрытием приложения."""
 

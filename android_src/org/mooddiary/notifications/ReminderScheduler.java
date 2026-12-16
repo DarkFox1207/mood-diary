@@ -6,6 +6,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 
 import java.util.Calendar;
 
@@ -51,6 +54,38 @@ public class ReminderScheduler {
             scheduleNext(context);
         } else {
             cancel(context);
+        }
+    }
+
+    /**
+     * Проверяет доступ к точным будильникам.
+     */
+    public static boolean canScheduleExact(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager alarmManager =
+                    (AlarmManager) context.getSystemService(
+                            Context.ALARM_SERVICE
+                    );
+
+            return alarmManager != null
+                    && alarmManager.canScheduleExactAlarms();
+        }
+
+        return true;
+    }
+
+    /**
+     * Открывает системные настройки точных будильников.
+     */
+    public static void openExactAlarmSettings(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent intent = new Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:" + context.getPackageName())
+            );
+
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
         }
     }
 
@@ -105,8 +140,23 @@ public class ReminderScheduler {
                             Context.ALARM_SERVICE
                     );
 
-            if (alarmManager != null) {
-                alarmManager.setAndAllowWhileIdle(
+            if (alarmManager == null) {
+                return;
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                        && !alarmManager.canScheduleExactAlarms()) {
+                return;
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        calendar.getTimeInMillis(),
+                        pendingIntent
+                );
+            } else {
+                alarmManager.setExact(
                         AlarmManager.RTC_WAKEUP,
                         calendar.getTimeInMillis(),
                         pendingIntent

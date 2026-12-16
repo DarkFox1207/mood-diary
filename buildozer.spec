@@ -103,7 +103,7 @@ fullscreen = 0
 
 # (list) Permissions
 # (See https://python-for-android.readthedocs.io/en/latest/buildoptions.html for all the supported syntaxes and properties)
-android.permissions = android.permission.POST_NOTIFICATIONS,android.permission.RECEIVE_BOOT_COMPLETED
+android.permissions = android.permission.POST_NOTIFICATIONS,android.permission.RECEIVE_BOOT_COMPLETED,android.permission.SCHEDULE_EXACT_ALARM
 
 # (list) features (adds uses-feature -tags to manifest)
 #android.features = android.hardware.usb.host
