@@ -9,10 +9,9 @@
 import json
 from pathlib import Path
 from typing import Any
-
+from datetime import datetime
 from kivy.app import App
 from kivy.utils import platform
-
 from models import MoodEntry
 from validation import validate_time
 
@@ -56,9 +55,50 @@ class MoodStorage:
         # Создаём каталог данных, если он отсутствует
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
-        # Загружаем историю и настройки
-        self.entries = self._load_entries()
+                # Загружаем историю записей
+        self.history_recovered = False
+        self.recovery_backup = None
+
+        try:
+            self.entries = self._load_entries()
+
+        except StorageError:
+            self.recovery_backup = (
+                self._recover_corrupted_history()
+            )
+            self.entries = []
+            self.history_recovered = True
+
+        # Загружаем настройки приложения
         self.settings = self._load_settings()
+
+    def _recover_corrupted_history(self) -> Path:
+        """Сохраняет повреждённую историю и создаёт новый файл."""
+
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        backup_file = self.data_dir / (
+            f"moods_corrupted_{timestamp}.json"
+        )
+
+        counter = 1
+
+        while backup_file.exists():
+            backup_file = self.data_dir / (
+                f"moods_corrupted_{timestamp}_{counter}.json"
+            )
+            counter += 1
+
+        try:
+            self.moods_file.replace(backup_file)
+            self._write_json(self.moods_file, [])
+
+        except OSError as error:
+            raise StorageError(
+                "Не удалось восстановить файл истории. "
+                "Исходный файл может находиться в каталоге данных."
+            ) from error
+
+        return backup_file
 
     def _read_json(
         self,
